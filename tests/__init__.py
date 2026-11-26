@@ -1,0 +1,1 @@
+# MiniGit Test Package
