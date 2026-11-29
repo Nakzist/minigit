@@ -560,5 +560,6 @@ def tree_checkout(repo, tree, path):
             os.makedirs(dest, exist_ok=True)
             tree_checkout(repo, obj, dest)
         elif obj.fmt == b"blob":
+            os.makedirs(os.path.dirname(dest) or ".", exist_ok=True)
             with open(dest, "wb") as f:
                 f.write(obj.blobdata)

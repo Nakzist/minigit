@@ -3,8 +3,15 @@ import sys
 from LibMiniGit import (
     repo_create, repo_find, object_hash, object_read, object_write,
     GitBlob, GitTree, tree_checkout, ref_resolve, ref_list, object_resolve, object_find, GitTag,
-    index_read, index_write, GitIndexEntry, tree_from_index, git_commit, repo_file
+    index_read, index_write, GitIndexEntry, tree_from_index, git_commit, repo_file, repo_path
 )
+
+def current_branch(repo):
+    with open(repo_file(repo, "HEAD"), "r", encoding="utf-8") as f:
+        head = f.read().strip()
+    if head.startswith("ref: refs/heads/"):
+        return head[len("ref: refs/heads/"):]
+    return "HEAD (detached)"
 
 def cmd_init(args):
     repo_create(args.path)
@@ -76,6 +83,8 @@ def cmd_tag(args):
     repo = repo_find()
     if args.name:
         # Create tag
+        if os.path.exists(repo_path(repo, "refs", "tags", args.name)):
+            raise Exception(f"tag '{args.name}' already exists")
         sha = object_find(repo, args.object or "HEAD")
         if args.annotated:
             tag = GitTag()
@@ -146,7 +155,9 @@ def cmd_add(args):
     index = index_read(repo)
     
     abs_path = os.path.abspath(args.path)
-    rel_path = os.path.relpath(abs_path, repo.worktree).encode("utf-8")
+    if not os.path.isfile(abs_path):
+        raise Exception(f"pathspec '{args.path}' did not match any file")
+    rel_path = os.path.relpath(abs_path, repo.worktree).replace(os.sep, "/").encode("utf-8")
 
     with open(abs_path, "rb") as fd:
         sha = object_hash(fd, b"blob", repo)
@@ -176,7 +187,7 @@ def cmd_rm(args):
     repo = repo_find()
     index = index_read(repo)
     abs_path = os.path.abspath(args.path)
-    rel_path = os.path.relpath(abs_path, repo.worktree).encode("utf-8")
+    rel_path = os.path.relpath(abs_path, repo.worktree).replace(os.sep, "/").encode("utf-8")
 
     index.entries = [e for e in index.entries if e.name != rel_path]
     index_write(repo, index)
@@ -191,7 +202,7 @@ def cmd_ls_files(args):
 def cmd_status(args):
     repo = repo_find()
     index = index_read(repo)
-    print("On branch master")
+    print(f"On branch {current_branch(repo)}")
     print("Changes staged for commit:")
     for e in index.entries:
         print(f"\tnew file:   {e.name.decode('utf-8')}")
@@ -217,7 +228,7 @@ def cmd_commit(args):
         return
 
     sha = git_commit(repo, tree_sha, "MiniGit User <minigit@user>", args.message)
-    print(f"[master {sha[:7]}] {args.message}")
+    print(f"[{current_branch(repo)} {sha[:7]}] {args.message}")
 
 
 

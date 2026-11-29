@@ -63,7 +63,7 @@ class TestRepo(Base):
     def test_TC02_init_rejects_non_empty_dir(self):  # boundary: non-empty
         self.write("keep.txt")
         _, exc = run_cli(self.dir, "init", ".")
-        self.assertIsInstance(exc, Exception)
+        self.assertIsInstance(exc, (Exception, SystemExit))  # CLI now exits with "fatal: ..." (status 1)
 
     def test_TC03_repo_find_from_subdirectory(self):
         self.init_repo()
@@ -340,7 +340,7 @@ class TestCommit(Base):
         repo = L.GitRepository(self.dir)
         head = L.ref_resolve(repo, "HEAD")
         _, exc = run_cli(self.dir, "checkout", head, self.dir)
-        self.assertIsInstance(exc, Exception)
+        self.assertIsInstance(exc, (Exception, SystemExit))  # CLI now exits with "fatal: ..." (status 1)
 
     def test_TC38_nested_path_creates_subtree(self):
         repo = self.init_repo()

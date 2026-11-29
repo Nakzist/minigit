@@ -91,7 +91,11 @@ def main(argv=sys.argv[1:]):
     parser = build_parser()
     args = parser.parse_args(argv)
     if hasattr(args, "func"):
-        args.func(args)
+        try:
+            args.func(args)
+        except Exception as e:
+            print(f"fatal: {e}", file=sys.stderr)
+            sys.exit(1)
     else:
         parser.print_help()
 
